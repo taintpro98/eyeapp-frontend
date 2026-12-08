@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -33,7 +33,8 @@ export function MarketToggle({
     <div className="flex items-center gap-1 rounded-lg border border-surface-border bg-surface-card p-1">
       {sorted.map((item) => {
         const isSelected = item.code === selectedMarket;
-        const isLocked = !item.accessible;
+        const isLoading = !!item.loading;
+        const isLocked = !isLoading && !item.accessible;
 
         const handleClick = () => {
           if (isLocked && !isAuthenticated) {
@@ -54,14 +55,18 @@ export function MarketToggle({
           <button
             key={item.code}
             onClick={handleClick}
+            disabled={isLoading}
+            aria-busy={isLoading || undefined}
             className={cn(
               "flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
               isSelected && "bg-brand-primary text-white shadow-sm",
-              !isSelected && !isLocked && "text-text-secondary hover:bg-surface-border/50 hover:text-text-primary",
+              isLoading && !isSelected && "cursor-wait text-text-secondary",
+              !isSelected && !isLocked && !isLoading && "text-text-secondary hover:bg-surface-border/50 hover:text-text-primary",
               isLocked && "cursor-not-allowed select-none text-text-secondary/40",
             )}
           >
             {isLocked && <Lock className="h-3 w-3 shrink-0" />}
+            {isLoading && !isSelected && <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden />}
             {item.label}
           </button>
         );

@@ -14,6 +14,19 @@ import { UpgradeModal } from "@/components/UpgradeModal";
 import { LumiChatWidget } from "@/components/chat/LumiChatWidget";
 import { cn } from "@/lib/utils";
 
+/**
+ * The sidebar shows spinners until these access queries succeed, so they keep
+ * retrying while the backend is unreachable (1s, 2s, 4s… then every 10s) and the
+ * locks appear by themselves once it answers. A 4xx is a real answer: no retry.
+ */
+const ACCESS_RETRY = {
+  retry: (_count: number, err: Error) => {
+    const status = (err as Error & { status?: number }).status;
+    return !(status !== undefined && status >= 400 && status < 500);
+  },
+  retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 10_000),
+};
+
 export function AppShell() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -24,15 +37,17 @@ export function AppShell() {
     queryKey: ["bootstrap"],
     queryFn: fetchBootstrap,
   });
-  const { data: allMarkets = [] } = useQuery({
+  const { data: allMarkets = [], isSuccess: allMarketsLoaded } = useQuery({
     queryKey: ["markets"],
     queryFn: fetchAllMarkets,
+    ...ACCESS_RETRY,
   });
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: userMarkets = [], isSuccess: marketsLoaded } = useQuery({
     queryKey: ["me/markets"],
     queryFn: fetchUserMarkets,
     enabled: isAuthenticated,
+    ...ACCESS_RETRY,
   });
 
   const { selectedMarket, setSelectedMarket, lumiDocked } = useAppStore();
@@ -93,6 +108,11 @@ export function AppShell() {
     "ai-insights": "ai_insights",
   };
 
+  // Until the market catalog (and, signed in, the user's plans) has come back we do
+  // not know what is locked: items show a spinner instead of a wrong lock. A failed
+  // request keeps the spinner too; locks appear only from a real answer.
+  const accessLoading = !allMarketsLoaded || (isAuthenticated && !marketsLoaded);
+
   const currentMarket = userMarkets.find((m) => m.code === selectedMarket);
   // Signed in: features of the user's plan (the API adds the public ones).
   // Guest: only the market's public features, and pages without a feature stay locked.
@@ -124,7 +144,8 @@ export function AppShell() {
         ...item,
         path,
         label: t(`nav.${item.key}`),
-        accessible,
+        accessible: accessLoading ? false : accessible,
+        loading: accessLoading,
       };
     });
 
@@ -132,7 +153,8 @@ export function AppShell() {
   const marketItems = allMarkets.map((m) => ({
     code: m.code,
     label: t(`marketToggle.${m.code}`, { defaultValue: m.name }),
-    accessible: accessibleCodes.has(m.code),
+    accessible: accessLoading ? false : accessibleCodes.has(m.code),
+    loading: accessLoading,
     selected: m.code === selectedMarket,
     reason: null,
   }));

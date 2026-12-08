@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, ClipboardList, ExternalLink, Lock, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, ExternalLink, Loader2, Lock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getIcon } from "@/lib/icons";
 import { PlanBadge } from "@/components/PlanBadge";
@@ -79,13 +79,18 @@ export function Sidebar({ items }: SidebarProps) {
         <nav className="flex-1 space-y-0.5 p-2">
           {visibleItems.map((item) => {
             const Icon = getIcon(item.icon);
-            const isLocked = !item.accessible;
+            const isLoading = !!item.loading;
+            const isLocked = !isLoading && !item.accessible;
 
             const content = (
               <>
-                <Icon
-                  className={cn("h-5 w-5 shrink-0", isLocked && "opacity-60")}
-                />
+                {isLoading && !showLabels ? (
+                  <Loader2 className="h-5 w-5 shrink-0 animate-spin text-text-secondary" aria-hidden />
+                ) : (
+                  <Icon
+                    className={cn("h-5 w-5 shrink-0", (isLocked || isLoading) && "opacity-60")}
+                  />
+                )}
                 {showLabels && (
                   <>
                     <span className="truncate">{item.label}</span>
@@ -102,10 +107,36 @@ export function Sidebar({ items }: SidebarProps) {
                     {isLocked && (
                       <Lock className="ml-auto h-4 w-4 text-text-secondary" />
                     )}
+                    {isLoading && (
+                      <Loader2
+                        className={cn("h-4 w-4 shrink-0 animate-spin text-text-secondary", !item.badge && "ml-auto")}
+                        aria-hidden
+                      />
+                    )}
                   </>
                 )}
               </>
             );
+
+            // Access not known yet: not clickable, so a guess never opens the
+            // upgrade modal or sign-in by mistake.
+            if (isLoading) {
+              return (
+                <div
+                  key={item.key}
+                  aria-busy="true"
+                  aria-disabled="true"
+                  title={showLabels ? undefined : item.label}
+                  className={cn(
+                    "flex w-full cursor-wait items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-text-secondary",
+                    !showLabels && "justify-center px-0",
+                  )}
+                >
+                  {content}
+                  {!showLabels && <span className="sr-only">{item.label}</span>}
+                </div>
+              );
+            }
 
             if (isLocked) {
               return (

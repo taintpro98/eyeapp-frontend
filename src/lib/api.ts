@@ -54,18 +54,8 @@ async function doRequest(
     ...(init.headers as Record<string, string>),
   };
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  try {
-    return await fetch(`${API_BASE}${path}`, { ...init, headers });
-  } catch (err) {
-    // fetch rejects with a TypeError when the server cannot be reached at all
-    // (backend stopped, DNS, refused connection, CORS failure). Aborts are not that.
-    if (err instanceof TypeError) goToMaintenance();
-    throw err;
-  }
+  return fetch(`${API_BASE}${path}`, { ...init, headers });
 }
-
-/** Gateway errors a proxy (e.g. Fly) answers when the backend itself is down. */
-const GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 export async function apiFetch<T>(
   path: string,
@@ -85,16 +75,12 @@ export async function apiFetch<T>(
 
   const data = await res.json().catch(() => null);
 
-  // The maintenance page opens when the system as a whole is unavailable:
-  //  - our backend answers 503 "maintenance" (MAINTENANCE_MODE), or
-  //  - a 502/503/504 that is not our JSON error, i.e. a proxy saying the backend is down.
-  // Our own 503 "service_unavailable" (FA, chart or AI service down) and 500s stay
-  // errors of the screen that asked.
+  // The maintenance page opens only for the backend's own 503 with code
+  // "maintenance" (MAINTENANCE_MODE). Every other failure (network errors, proxy
+  // 502/503/504, our 503 "service_unavailable", 500s) stays an error of the screen
+  // that asked.
   const apiCode = (data as ApiError)?.error?.code;
-  if (
-    (res.status === 503 && apiCode === "maintenance") ||
-    (GATEWAY_STATUSES.has(res.status) && !apiCode)
-  ) {
+  if (res.status === 503 && apiCode === "maintenance") {
     goToMaintenance();
   }
 

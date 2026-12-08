@@ -4,7 +4,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useAppStore } from "@/store/useAppStore";
 import { accountMenuItems } from "@/config/navigation";
 import { getIcon } from "@/lib/icons";
-import { Bell, ChevronDown, Menu, Lock } from "lucide-react";
+import { Bell, ChevronDown, Loader2, Menu, Lock } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MarketToggle } from "./MarketToggle";
@@ -94,6 +94,7 @@ export function TopBar({
           {marketToggleItems.map((item) => (
             <DropdownMenuItem
               key={item.code}
+              disabled={item.loading}
               onClick={() =>
                 item.accessible
                   ? onMarketSelect(item.code)
@@ -109,8 +110,10 @@ export function TopBar({
               }
             >
               {item.label}
-              {!item.accessible && (
-                <Lock className="ml-auto h-3.5 w-3.5 text-text-secondary" />
+              {item.loading ? (
+                <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-text-secondary" aria-hidden />
+              ) : (
+                !item.accessible && <Lock className="ml-auto h-3.5 w-3.5 text-text-secondary" />
               )}
             </DropdownMenuItem>
           ))}
