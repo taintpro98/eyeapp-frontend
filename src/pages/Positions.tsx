@@ -15,12 +15,12 @@ import { DataTable } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { SymbolSearchBar } from "@/components/SymbolSearchBar";
 import { Badge } from "@/components/ui/Badge";
-import { fetchPositions, fetchPositionLive } from "@/api/positions";
+import { fetchOpenPositions, fetchClosedPositions, fetchPositionLive } from "@/api/positions";
 import { RelativeTime } from "@/components/RelativeTime";
 import { statusClass, sideClass, termClass } from "@/lib/positionColors";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Position, PositionStatus } from "@/api/positions";
+import type { OpenPositionStatus, Position } from "@/api/positions";
 
 type LiveEntry = { price: number | null; pnl: number | null; positionReturn: number | null };
 type LiveMap = Map<number, LiveEntry>;
@@ -28,12 +28,13 @@ type LoadingSet = Set<number>;
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "all" | PositionStatus;
+type StatusFilter = "all" | OpenPositionStatus;
 
-const STATUS_FILTERS: StatusFilter[] = ["all", "running", "opening", "opened", "closing", "cancelling", "closed"];
+// "closed" has its own page, so it is not a filter of the open list.
+const OPEN_STATUS_FILTERS: StatusFilter[] = ["all", "running", "opening", "opened", "closing", "cancelling"];
 
-
-export function PositionsPage() {
+export function PositionsPage({ view }: { view: "open" | "closed" }) {
+  const isOpenView = view === "open";
   const { t } = useTranslation();
   const navigate = useNavigate();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -42,7 +43,6 @@ export function PositionsPage() {
   const marketId = useMarketId();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [isActive, setIsActive] = useState<boolean>(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [liveMap, setLiveMap] = useState<LiveMap>(new Map());
   const [liveLoadingSet, setLiveLoadingSet] = useState<LoadingSet>(new Set());
@@ -50,19 +50,20 @@ export function PositionsPage() {
   const fetchFn = useCallback(
     async (p: number, symbol: string) => {
       if (!accessToken) return { items: [] as Position[], total: 0 };
-      return fetchPositions(
-        {
-          market_id: marketId,
-          limit: PAGE_SIZE,
-          offset: p * PAGE_SIZE,
-          symbol: symbol || undefined,
-          is_active: isActive !== null ? isActive : undefined,
-          status: statusFilter !== "all" ? (statusFilter as PositionStatus) : undefined,
-        },
-        accessToken,
-      );
+      const params = {
+        market_id: marketId,
+        limit: PAGE_SIZE,
+        offset: p * PAGE_SIZE,
+        symbol: symbol || undefined,
+      };
+      return isOpenView
+        ? fetchOpenPositions(
+            { ...params, status: statusFilter !== "all" ? statusFilter : undefined },
+            accessToken,
+          )
+        : fetchClosedPositions(params, accessToken);
     },
-    [accessToken, marketId, isActive, statusFilter],
+    [accessToken, marketId, isOpenView, statusFilter],
   );
 
   const {
@@ -288,13 +289,13 @@ export function PositionsPage() {
           );
         },
       },
-    ],
-    [t, liveMap, liveLoadingSet, handleRefreshPositionLive],
+    ].filter((c) => c.key !== (isOpenView ? "realized_pnl" : "status")),
+    [t, liveMap, liveLoadingSet, handleRefreshPositionLive, isOpenView],
   );
 
   return (
     <div className="space-y-5 sm:space-y-8">
-      <PageHeader title={t("positions.title")} subtitle={t("positions.subtitle")}>
+      <PageHeader title={t(`positions.${view}.title`)} subtitle={t(`positions.${view}.subtitle`)}>
         <SymbolSearchBar
           value={symbolInput}
           onChange={setSymbolInput}
@@ -305,11 +306,10 @@ export function PositionsPage() {
         />
       </PageHeader>
 
-      {/* Filters row: scrollable pills + pinned checkbox */}
-      <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:gap-0">
-        {/* Pills: horizontally scrollable on mobile (right-edge fade hints there is more), no line-break */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5 [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
-          {STATUS_FILTERS.map((sf) => (
+      {/* Status pills: horizontally scrollable on mobile (right-edge fade hints there is more) */}
+      {isOpenView && (
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5 [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
+          {OPEN_STATUS_FILTERS.map((sf) => (
             <button
               key={sf}
               onClick={() => { setStatusFilter(sf); setPage(0); }}
@@ -324,35 +324,11 @@ export function PositionsPage() {
             </button>
           ))}
         </div>
-
-        {/* Active checkbox — always visible, pinned right */}
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 select-none sm:ml-3 sm:border-l sm:border-surface-border sm:pl-3">
-          <div
-            role="checkbox"
-            aria-checked={isActive}
-            onClick={() => { setIsActive((v) => !v); setPage(0); }}
-            className={cn(
-              "h-4 w-4 rounded border-2 transition-colors flex items-center justify-center",
-              isActive
-                ? "border-brand-primary bg-brand-primary"
-                : "border-surface-border bg-transparent",
-            )}
-          >
-            {isActive && (
-              <svg viewBox="0 0 10 8" className="h-2.5 w-2.5 fill-none stroke-white stroke-[2]">
-                <polyline points="1,4 4,7 9,1" />
-              </svg>
-            )}
-          </div>
-          <span className="text-xs font-medium text-text-secondary">
-            {t("positions.filter.activeOnly")}
-          </span>
-        </label>
-      </div>
+      )}
 
       <SectionCard
         title={t("positions.listTitle")}
-        subtitle={t("positions.listSubtitle")}
+        subtitle={t(`positions.${view}.listSubtitle`)}
         className="p-3 sm:p-4 md:p-6"
       >
         {loading ? (
@@ -360,7 +336,7 @@ export function PositionsPage() {
         ) : accessDenied ? (
           <AccessDeniedState titleKey="positions.accessDenied" hintKey="positions.accessDeniedHint" />
         ) : positions.length === 0 ? (
-          <p className="py-8 text-center text-sm text-text-secondary">{t("positions.noPositions")}</p>
+          <p className="py-8 text-center text-sm text-text-secondary">{t(`positions.${view}.empty`)}</p>
         ) : (
           <>
             <DataTable
@@ -390,9 +366,11 @@ export function PositionsPage() {
                       </Badge>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Badge className={statusClass(row.status)}>
-                        {t(`positionsEnum.status.${row.status}`)}
-                      </Badge>
+                      {isOpenView && (
+                        <Badge className={statusClass(row.status)}>
+                          {t(`positionsEnum.status.${row.status}`)}
+                        </Badge>
+                      )}
                       <button
                         onClick={(e) => handleRefreshPositionLive(e, row)}
                         disabled={liveLoadingSet.has(row.id)}

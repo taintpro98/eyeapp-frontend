@@ -30,14 +30,17 @@ export type PositionsResponse = {
   items: Position[];
 };
 
+/** Lifecycle states of a position that is not closed yet. */
+export type OpenPositionStatus = Exclude<PositionStatus, "closed">;
+
 export type PositionsParams = {
   market_id: 1 | 2;
   limit?: number;
   offset?: number;
-  is_active?: boolean;
-  status?: PositionStatus;
   symbol?: string;
 };
+
+export type OpenPositionsParams = PositionsParams & { status?: OpenPositionStatus };
 
 export type PositionOrder = {
   id: number;
@@ -64,21 +67,31 @@ export type PositionLive = Position & {
   position_return: number | null;
 };
 
-export async function fetchPositions(
-  params: PositionsParams,
+function listPositions(
+  kind: "open" | "closed",
+  params: OpenPositionsParams,
   accessToken: string,
 ): Promise<PositionsResponse> {
   const q = new URLSearchParams();
   if (params.limit != null) q.set("limit", String(params.limit));
   if (params.offset != null) q.set("offset", String(params.offset));
-  if (params.is_active != null) q.set("is_active", String(params.is_active));
   if (params.status) q.set("status", params.status);
   if (params.symbol) q.set("symbol", params.symbol);
   const qs = q.toString();
   return apiFetch<PositionsResponse>(
-    `/positions/${params.market_id}${qs ? `?${qs}` : ""}`,
+    `/positions/${params.market_id}/${kind}${qs ? `?${qs}` : ""}`,
     { accessToken },
   );
+}
+
+/** Positions not closed yet, optionally narrowed to one lifecycle status. */
+export function fetchOpenPositions(params: OpenPositionsParams, accessToken: string) {
+  return listPositions("open", params, accessToken);
+}
+
+/** Closed positions, with their realized P&L. */
+export function fetchClosedPositions(params: PositionsParams, accessToken: string) {
+  return listPositions("closed", params, accessToken);
 }
 
 export async function fetchPositionDetail(

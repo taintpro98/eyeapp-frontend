@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="color-scheme" content="only light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#59325D" />
@@ -17,7 +19,10 @@
         try {
           const stored = localStorage.getItem('alumieye-theme');
           const theme = stored ? JSON.parse(stored).state?.theme : null;
-          if (theme === 'dark') document.documentElement.classList.add('dark');
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="color-scheme"]').content = 'dark';
+          }
         } catch (_) {}
       })();
     </script>

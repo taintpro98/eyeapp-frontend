@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Target,
   Landmark,
+  CheckCircle,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +28,7 @@ const iconMap: Record<string, LucideIcon> = {
   ClipboardList,
   Target,
   Landmark,
+  CheckCircle,
 };
 
 export function getIcon(name: string): LucideIcon {

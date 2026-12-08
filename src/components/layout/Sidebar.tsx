@@ -1,13 +1,20 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Lock, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, ExternalLink, Lock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getIcon } from "@/lib/icons";
 import { PlanBadge } from "@/components/PlanBadge";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuthStore } from "@/store/useAuthStore";
 import { Button } from "@/components/ui/button";
 import type { SidebarItem } from "@/types";
+
+/** Survey link from VITE_SURVEY_LINK; only http(s) URLs, anything else hides the button. */
+const SURVEY_URL = (() => {
+  const url = import.meta.env.VITE_SURVEY_LINK?.trim();
+  return url && /^https?:\/\//i.test(url) ? url : null;
+})();
 
 type SidebarProps = {
   items: SidebarItem[];
@@ -22,6 +29,9 @@ export function Sidebar({ items }: SidebarProps) {
     setSidebarOpen,
     openUpgradeModal,
   } = useAppStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const navigate = useNavigate();
+  const location = useLocation();
   const visibleItems = items.filter((i) => i.visible);
   const showLabels = !sidebarCollapsed || sidebarOpen; // Always full on mobile drawer
 
@@ -102,10 +112,14 @@ export function Sidebar({ items }: SidebarProps) {
                 <button
                   key={item.key}
                   onClick={() => {
-                    openUpgradeModal({
-                      feature: item.label,
-                      reasonKey: "upgradeToProFeature",
-                    });
+                    if (isAuthenticated) {
+                      openUpgradeModal({
+                        feature: item.label,
+                        reasonKey: "upgradeToProFeature",
+                      });
+                    } else {
+                      navigate("/sign-in", { state: { from: location } });
+                    }
                     setSidebarOpen(false);
                   }}
                   className={cn(
@@ -139,6 +153,32 @@ export function Sidebar({ items }: SidebarProps) {
             );
           })}
         </nav>
+        {SURVEY_URL && (
+          <div className="border-t border-surface-border p-2">
+            <a
+              href={SURVEY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setSidebarOpen(false)}
+              title={showLabels ? undefined : t("nav.survey")}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-text-secondary transition-colors",
+                "hover:bg-surface-border/50 hover:text-text-primary",
+                !showLabels && "justify-center px-0",
+              )}
+            >
+              <ClipboardList className="h-5 w-5 shrink-0" aria-hidden />
+              {showLabels ? (
+                <>
+                  <span className="truncate">{t("nav.survey")}</span>
+                  <ExternalLink className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
+                </>
+              ) : (
+                <span className="sr-only">{t("nav.survey")}</span>
+              )}
+            </a>
+          </div>
+        )}
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           className="hidden items-center justify-center border-t border-surface-border p-3 text-text-secondary hover:bg-surface-border/50 hover:text-text-primary lg:flex"

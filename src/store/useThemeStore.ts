@@ -9,13 +9,16 @@ type ThemeState = {
   toggleTheme: () => void;
 };
 
-function applyTheme(theme: Theme) {
+export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   if (theme === "dark") {
     root.classList.add("dark");
   } else {
     root.classList.remove("dark");
   }
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute("content", theme === "dark" ? "dark" : "only light");
 }
 
 export const useThemeStore = create<ThemeState>()(

@@ -25,6 +25,8 @@ type TopBarProps = {
   onMarketSelect: (code: string) => void;
   userDisplayName: string;
   planCode?: string;
+  /** Not signed in: show a sign-in button instead of the account menu. */
+  isGuest?: boolean;
 };
 
 export function TopBar({
@@ -33,6 +35,7 @@ export function TopBar({
   onMarketSelect,
   userDisplayName,
   planCode,
+  isGuest = false,
 }: TopBarProps) {
   const { t } = useTranslation();
   const location = useLocation();
@@ -50,7 +53,9 @@ export function TopBar({
   const pageSegment = hasMarketSegment
     ? (isPositionDetail ? "positions" : (parts[3] ?? "dashboard"))
     : (parts[2] ?? "dashboard");
-  const pageTitle = t(`nav.${pageSegment}`, { defaultValue: pageSegment });
+  const pageTitle = isPositionDetail
+    ? t("positions.title")
+    : t(`nav.${pageSegment}`, { defaultValue: pageSegment });
   // Hide market toggle on pages where the market context is fixed (e.g. position detail)
   const hideMarketToggle = isPositionDetail;
 
@@ -92,13 +97,15 @@ export function TopBar({
               onClick={() =>
                 item.accessible
                   ? onMarketSelect(item.code)
-                  : openUpgradeModal({
-                      market: item.label,
-                      marketCode: item.code,
-                      reason: item.reason ?? undefined,
-                      reasonKey:
-                        item.code === "crypto" ? "upgradeToPro" : undefined,
-                    })
+                  : isGuest
+                    ? navigate("/sign-in", { state: { from: location } })
+                    : openUpgradeModal({
+                        market: item.label,
+                        marketCode: item.code,
+                        reason: item.reason ?? undefined,
+                        reasonKey:
+                          item.code === "crypto" ? "upgradeToPro" : undefined,
+                      })
               }
             >
               {item.label}
@@ -116,65 +123,73 @@ export function TopBar({
           <LanguageSwitcher />
           <ThemeToggle />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("common.notifications")}
-        >
-          <Bell className="h-5 w-5" />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex cursor-pointer items-center gap-2 rounded-full px-1 py-1 transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:rounded-lg sm:px-2.5 sm:py-1.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary text-sm font-semibold text-white ring-2 ring-brand-primary/30">
-                {userDisplayName.charAt(0).toUpperCase()}
-              </div>
-              <span className="hidden text-sm font-medium text-text-primary sm:inline">{userDisplayName}</span>
-              <ChevronDown className="hidden h-4 w-4 text-text-secondary sm:block" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{t("account.myAccount")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {accountMenuItems.map((item) => {
-              if (item.type !== "link") return null;
-              const Icon = getIcon(item.icon);
-              const isPlanBilling = item.path === "/app/billing";
-              const planLabel = planCode
-                ? planCode.charAt(0).toUpperCase() + planCode.slice(1)
-                : null;
-              return (
-                <DropdownMenuItem
-                  key={item.path}
-                  className="cursor-pointer"
-                  onClick={() => navigate(item.path)}
-                >
-                  <div className="flex flex-col">
-                    <span className="flex items-center gap-2">
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {t(item.labelKey)}
-                    </span>
-                    {isPlanBilling && planLabel && (
-                      <span className="ml-6 text-xs text-text-secondary">
-                        {t("account.currentPlan", { plan: planLabel })}
-                      </span>
-                    )}
-                  </div>
-                </DropdownMenuItem>
-              );
-            })}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="cursor-pointer text-red-600"
-              onClick={async () => {
-                await logout();
-                navigate("/sign-in");
-              }}
+        {isGuest ? (
+          <Button size="sm" onClick={() => navigate("/sign-in", { state: { from: location } })}>
+            {t("auth.signIn")}
+          </Button>
+        ) : (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("common.notifications")}
             >
-              {t("account.signOut")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <Bell className="h-5 w-5" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex cursor-pointer items-center gap-2 rounded-full px-1 py-1 transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:rounded-lg sm:px-2.5 sm:py-1.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary text-sm font-semibold text-white ring-2 ring-brand-primary/30">
+                    {userDisplayName.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="hidden text-sm font-medium text-text-primary sm:inline">{userDisplayName}</span>
+                  <ChevronDown className="hidden h-4 w-4 text-text-secondary sm:block" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>{t("account.myAccount")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {accountMenuItems.map((item) => {
+                  if (item.type !== "link") return null;
+                  const Icon = getIcon(item.icon);
+                  const isPlanBilling = item.path === "/app/billing";
+                  const planLabel = planCode
+                    ? planCode.charAt(0).toUpperCase() + planCode.slice(1)
+                    : null;
+                  return (
+                    <DropdownMenuItem
+                      key={item.path}
+                      className="cursor-pointer"
+                      onClick={() => navigate(item.path)}
+                    >
+                      <div className="flex flex-col">
+                        <span className="flex items-center gap-2">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {t(item.labelKey)}
+                        </span>
+                        {isPlanBilling && planLabel && (
+                          <span className="ml-6 text-xs text-text-secondary">
+                            {t("account.currentPlan", { plan: planLabel })}
+                          </span>
+                        )}
+                      </div>
+                    </DropdownMenuItem>
+                  );
+                })}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="cursor-pointer text-red-600"
+                  onClick={async () => {
+                    await logout();
+                    navigate("/sign-in");
+                  }}
+                >
+                  {t("account.signOut")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
     </header>
   );

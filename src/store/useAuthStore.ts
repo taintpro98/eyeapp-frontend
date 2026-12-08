@@ -13,11 +13,12 @@ type AuthState = {
 
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  /** Resolves to the register response, or null when registration failed. */
   signUp: (
     email: string,
     password: string,
     displayName: string,
-  ) => Promise<boolean>;
+  ) => Promise<authApi.RegisterResponse | null>;
   loginWithSocial: (
     provider: "google" | "facebook",
     data: { email: string; name: string },
@@ -78,18 +79,18 @@ export const useAuthStore = create<AuthState>()(
       signUp: async (email: string, password: string, displayName: string) => {
         set({ isLoading: true, error: null });
         try {
-          await authApi.register({
+          const res = await authApi.register({
             email,
             password,
             display_name: displayName,
           });
           set({ isLoading: false, error: null });
-          return true;
+          return res;
         } catch (err: unknown) {
           const message =
             err instanceof Error ? err.message : "Registration failed";
           set({ isLoading: false, error: message, isAuthenticated: false });
-          return false;
+          return null;
         }
       },
 
@@ -144,8 +145,11 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
           });
           return true;
-        } catch {
-          get().clearAuth();
+        } catch (err) {
+          // Sign out only when the server rejects the token (4xx). A server that is
+          // down or under maintenance (5xx, network error) keeps the session for later.
+          const status = (err as { status?: number }).status;
+          if (status !== undefined && status < 500) get().clearAuth();
           return false;
         }
       },

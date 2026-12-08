@@ -5,6 +5,8 @@
 @layer base {
   /* Màu khai báo dạng kênh RGB để Tailwind hỗ trợ modifier độ mờ (vd: bg-brand-primary/10) */
   :root {
+    /* "only light" chặn Auto Dark Mode của trình duyệt đổi màu nền kem */
+    color-scheme: only light;
     /* Màu thương hiệu (bộ nhận diện ALumiEye): Tím Mận #59325D + Warm Cream #EFE3CC */
     --brand-primary: 89 50 93;
     --brand-dark: 67 36 74;
@@ -35,6 +37,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     /* Tím Mận sáng hơn để đủ tương phản trên nền tối */
     --brand-primary: 138 90 144;
     --brand-dark: 110 68 116;
@@ -92,4 +95,10 @@
 }
 .card-hint {
   animation: card-hint 0.8s ease-in-out var(--row-delay, 0s) 3;
+}
+
+/* Lumi bay nhẹ trên trang bảo trì (chỉ chạy khi người dùng không tắt chuyển động) */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
 }

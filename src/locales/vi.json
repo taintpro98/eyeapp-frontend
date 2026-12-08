@@ -35,10 +35,12 @@
     "viewAnalysis": "Xem phân tích {{symbol}}"
   },
   "nav": {
+    "survey": "Khảo sát",
     "dashboard": "Bảng điều khiển",
     "market": "Thị trường",
     "signals": "Tín hiệu",
-    "positions": "Vị thế",
+    "positions": "Vị thế mở",
+    "closed-positions": "Vị thế đóng",
     "orders": "Lệnh",
     "watchlist": "Danh sách theo dõi",
     "portfolio": "Danh mục",
@@ -103,6 +105,8 @@
     "currentMarket": "Thị trường hiện tại",
     "recentSignals": "Tín hiệu gần đây",
     "recentSignalsSubtitle": "Tín hiệu giao dịch mới nhất cho thị trường của bạn",
+    "guestSignals": "Đăng nhập để xem tín hiệu",
+    "guestSignalsHint": "Tín hiệu giao dịch dành cho tài khoản có gói phù hợp.",
     "viewAllSignals": "Xem tất cả tín hiệu",
     "kpiTitles": {
       "hoseTurnover": "Giá trị giao dịch HOSE",
@@ -122,9 +126,12 @@
     "upgrade": "Nâng cấp",
     "features": {
       "analysis": "Phân tích",
+      "dashboard": "Bảng điều khiển",
+      "market": "Thị trường",
       "live_prices": "Giá trực tiếp",
       "portfolio": "Danh mục",
-      "positions": "Vị thế",
+      "positions_open": "Vị thế mở",
+      "positions_closed": "Vị thế đóng",
       "signals": "Tín hiệu",
       "watchlist": "Theo dõi",
       "ai_insights": "Phân tích AI"
@@ -460,6 +467,7 @@
       "passwordShort": "Mật khẩu phải có ít nhất 8 ký tự"
     },
     "registrationSuccess": "Đăng ký thành công. Vui lòng kiểm tra email để xác minh tài khoản.",
+    "registrationSuccessNoVerify": "Đăng ký thành công. Bạn có thể đăng nhập ngay.",
     "continueGoogle": "Tiếp tục với Google"
   },
   "orders": {
@@ -494,12 +502,21 @@
     }
   },
   "positions": {
+    "open": {
+      "title": "Vị thế mở",
+      "subtitle": "Các vị thế đang mở do Eyebroker quản lý",
+      "listSubtitle": "Vị thế đang mở theo thị trường đang chọn",
+      "empty": "Không có vị thế đang mở."
+    },
+    "closed": {
+      "title": "Vị thế đóng",
+      "subtitle": "Các vị thế đã đóng và lãi/lỗ đã chốt",
+      "listSubtitle": "Vị thế đã đóng theo thị trường đang chọn",
+      "empty": "Chưa có vị thế nào đã đóng."
+    },
     "title": "Vị thế",
-    "subtitle": "Các vị thế được Eyebroker phát hiện và quản lý",
     "filterPlaceholder": "Lọc theo mã...",
     "listTitle": "Danh sách vị thế",
-    "listSubtitle": "Tất cả vị thế theo thị trường đang chọn",
-    "noPositions": "Không có vị thế nào.",
     "accessDenied": "Cần nâng cấp để xem vị thế",
     "accessDeniedHint": "Gói hiện tại của bạn chưa bao gồm tính năng vị thế. Nâng cấp để truy cập.",
     "total": "vị thế",
@@ -509,9 +526,7 @@
       "opening": "Đang mở",
       "opened": "Đã mở",
       "closing": "Đang đóng",
-      "cancelling": "Cắt lỗ",
-      "closed": "Đã đóng",
-      "activeOnly": "Chỉ đang hoạt động"
+      "cancelling": "Cắt lỗ"
     },
     "columns": {
       "symbol": "Mã",
@@ -530,6 +545,9 @@
     "detail": {
       "back": "Quay lại",
       "notFound": "Không tìm thấy vị thế.",
+      "accessDenied": "Gói của bạn chưa xem được vị thế này",
+      "accessDeniedHint": "Vị thế đang mở hoặc đã đóng cần quyền tương ứng trong gói. Nâng cấp để xem.",
+      "loadFailed": "Không tải được vị thế. Vui lòng thử lại.",
       "summary": "Tổng quan",
       "orders": "Lịch sử lệnh",
       "ordersSubtitle": "Tất cả lệnh theo thứ tự thời gian",
@@ -1088,5 +1106,13 @@
       "label": "Chỉ báo phổ biến",
       "hint": "Quy tắc chỉ báo kỹ thuật phổ thông, ai cũng có thể áp dụng — không phải thuật toán của ALumiEye"
     }
+  },
+  "maintenance": {
+    "title": "Đang bảo trì",
+    "description": "Chúng tôi sẽ quay lại sớm.",
+    "retry": "Thử lại",
+    "code": "Mã lỗi: {{code}}",
+    "contactPrompt": "Cần hỗ trợ?",
+    "contact": "Liên hệ"
   }
 }

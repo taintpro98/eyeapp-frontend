@@ -32,6 +32,8 @@ export type LoginInput = {
 
 export type RegisterResponse = {
   message: string;
+  /** The user must verify their email before logging in. */
+  verification_required: boolean;
 };
 
 export async function register(

@@ -28,36 +28,46 @@ export function AppShell() {
     queryKey: ["markets"],
     queryFn: fetchAllMarkets,
   });
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: userMarkets = [], isSuccess: marketsLoaded } = useQuery({
     queryKey: ["me/markets"],
     queryFn: fetchUserMarkets,
+    enabled: isAuthenticated,
   });
 
   const { selectedMarket, setSelectedMarket, lumiDocked } = useAppStore();
   const authUser = useAuthStore((s) => s.user);
 
+  // Markets the visitor can browse: their subscriptions, or for a guest every
+  // market whose public plan opens at least one page.
+  const browsableKey = (
+    isAuthenticated
+      ? userMarkets.map((m) => m.code)
+      : allMarkets.filter((m) => m.public_features?.length).map((m) => m.code)
+  ).join(",");
+
   // Redirect to onboarding if user has no markets yet.
   useEffect(() => {
-    if (marketsLoaded && userMarkets.length === 0) {
+    if (isAuthenticated && marketsLoaded && userMarkets.length === 0) {
       navigate("/onboarding", { replace: true });
     }
-  }, [marketsLoaded, userMarkets, navigate]);
+  }, [isAuthenticated, marketsLoaded, userMarkets, navigate]);
 
   // Keep the Zustand store in sync with the URL market param.
   // When on market-agnostic pages (profile, billing) the param is absent —
   // in that case we leave the store as-is so it retains the last known market.
   useEffect(() => {
     if (!urlMarket) return;
-    const isValid = userMarkets.some((m) => m.code === urlMarket);
-    if (isValid) {
+    const browsable = browsableKey ? browsableKey.split(",") : [];
+    if (browsable.includes(urlMarket)) {
       if (urlMarket !== selectedMarket) setSelectedMarket(urlMarket);
-    } else if (userMarkets.length > 0) {
+    } else if (browsable.length > 0) {
       // URL has an invalid/inaccessible market → redirect to the first valid one
-      const fallback = userMarkets[0].code;
+      const fallback = browsable[0];
       const pageParts = location.pathname.split("/").slice(3).join("/");
       navigate(`/app/${fallback}/${pageParts || "dashboard"}`, { replace: true });
     }
-  }, [urlMarket, userMarkets, selectedMarket, setSelectedMarket, navigate, location.pathname]);
+  }, [urlMarket, browsableKey, selectedMarket, setSelectedMarket, navigate, location.pathname]);
 
   if (bootstrapLoading || !bootstrap) {
     return (
@@ -72,8 +82,11 @@ export function AppShell() {
 
   // Map sidebar nav keys to feature codes in the subscription system
   const SIDEBAR_FEATURE_MAP: Record<string, string> = {
+    dashboard:     "dashboard",
+    market:        "market",
     signals:       "signals",
-    positions:     "positions",
+    positions:     "positions_open",
+    "closed-positions": "positions_closed",
     watchlist:     "watchlist",
     portfolio:     "portfolio",
     analysis:      "analysis",
@@ -81,10 +94,12 @@ export function AppShell() {
   };
 
   const currentMarket = userMarkets.find((m) => m.code === selectedMarket);
+  // Signed in: features of the user's plan (the API adds the public ones).
+  // Guest: only the market's public features, and pages without a feature stay locked.
   const accessibleFeatures = new Set(
-    (currentMarket?.features ?? [])
-      .filter((f) => f.accessible)
-      .map((f) => f.code),
+    isAuthenticated
+      ? (currentMarket?.features ?? []).filter((f) => f.accessible).map((f) => f.code)
+      : (allMarkets.find((m) => m.code === selectedMarket)?.public_features ?? []),
   );
 
   const { sidebar } = bootstrap.navigation;
@@ -97,7 +112,7 @@ export function AppShell() {
       const featureCode = SIDEBAR_FEATURE_MAP[item.key];
       const accessible = featureCode
         ? accessibleFeatures.has(featureCode)
-        : item.accessible;
+        : isAuthenticated && item.accessible;
 
       // Inject the current market into paths that start with /app/.
       // e.g. "/app/positions" → "/app/stocks/positions"
@@ -113,7 +128,7 @@ export function AppShell() {
       };
     });
 
-  const accessibleCodes = new Set(userMarkets.map((m) => m.code));
+  const accessibleCodes = new Set(browsableKey.split(","));
   const marketItems = allMarkets.map((m) => ({
     code: m.code,
     label: t(`marketToggle.${m.code}`, { defaultValue: m.name }),
@@ -132,6 +147,9 @@ export function AppShell() {
     navigate(`/app/${code}/${pageParts || "dashboard"}`, { replace: false });
   };
 
+  // Lumi chat needs a signed-in user with ai_insights; guests do not get the button.
+  const showLumi = isAuthenticated && !lumiDocked;
+
   return (
     <div className="flex h-screen bg-surface-bg">
       <Sidebar items={sidebarNavItems} />
@@ -142,15 +160,16 @@ export function AppShell() {
           onMarketSelect={handleMarketSelect}
           userDisplayName={authUser?.display_name ?? bootstrap.user.displayName}
           planCode={currentMarket?.plan ?? "free"}
+          isGuest={!isAuthenticated}
         />
         {/* While the floating Lumi button shows, keep the end of every page clear of it:
             button + "Hỏi Lumi" hint + offset stack ~136px tall (sm), so reserve 9rem. */}
-        <main className={cn("flex-1 overflow-auto p-4 sm:p-6", !lumiDocked && "pb-36 sm:pb-36")}>
+        <main className={cn("flex-1 overflow-auto p-4 sm:p-6", showLumi && "pb-36 sm:pb-36")}>
           <Outlet />
         </main>
       </div>
       <UpgradeModal />
-      {!lumiDocked && <LumiChatWidget />}
+      {showLumi && <LumiChatWidget />}
     </div>
   );
 }

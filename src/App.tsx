@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthInit } from "@/components/AuthInit";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PublicFeatureRoute } from "@/components/PublicFeatureRoute";
 import { AuthGuard } from "@/components/AuthGuard";
 import { SignInPage } from "@/pages/SignIn";
 import { SignUpPage } from "@/pages/SignUp";
@@ -20,6 +21,7 @@ import { SettingsPage } from "@/pages/Settings";
 import { PositionsPage } from "@/pages/Positions";
 import { PositionDetailPage } from "@/pages/PositionDetail";
 import { OnboardingPage } from "@/pages/Onboarding";
+import { MaintenancePage } from "@/pages/Maintenance";
 
 // Pages that pull in recharts (fundamental analysis, market overview) load on demand.
 const FundamentalPage = lazy(() => import("@/pages/Fundamental").then((m) => ({ default: m.FundamentalPage })));
@@ -63,6 +65,7 @@ function App() {
           }
         />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/maintenance" element={<MaintenancePage />} />
 
         {/* Onboarding (protected, no AppShell) */}
         <Route
@@ -74,56 +77,71 @@ function App() {
           }
         />
 
-        {/* Protected app shell */}
-        <Route
-          path="/app"
-          element={
-            <ProtectedRoute>
-              <AppShell />
-            </ProtectedRoute>
-          }
-        >
-          {/* Market-agnostic account pages — static segments take priority over :market */}
-          <Route path="profile" element={<ProfilePage />} />
-          <Route path="billing" element={<BillingPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-
-          {/* Market-scoped pages under /app/:market/... */}
+        {/* App shell: open to guests, who see only the pages of the public plan */}
+        <Route path="/app" element={<AppShell />}>
+          {/* Market-scoped pages a guest may open when the market's public plan has them */}
           <Route path=":market">
             <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={<DashboardPage />} />
+            <Route
+              path="dashboard"
+              element={
+                <PublicFeatureRoute feature="dashboard">
+                  <DashboardPage />
+                </PublicFeatureRoute>
+              }
+            />
             <Route
               path="market"
               element={
-                <Suspense fallback={<PageFallback />}>
-                  <MarketPage />
-                </Suspense>
+                <PublicFeatureRoute feature="market">
+                  <Suspense fallback={<PageFallback />}>
+                    <MarketPage />
+                  </Suspense>
+                </PublicFeatureRoute>
               }
             />
-            <Route path="signals" element={<SignalsPage />} />
-            <Route path="positions" element={<PositionsPage />} />
-            <Route path="positions/:positionId" element={<PositionDetailPage />} />
-            <Route path="watchlist" element={<WatchlistPage />} />
-            <Route path="portfolio" element={<PortfolioPage />} />
-            <Route path="analysis" element={<AssetAnalysisPage />} />
-            <Route path="analysis/:symbol" element={<AssetAnalysisPage />} />
-            <Route path="ai-insights" element={<AIInsightsPage />} />
-            <Route
-              path="fundamental"
-              element={
-                <Suspense fallback={<PageFallback />}>
-                  <FundamentalPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="fundamental/:ticker"
-              element={
-                <Suspense fallback={<PageFallback />}>
-                  <FundamentalTickerPage />
-                </Suspense>
-              }
-            />
+          </Route>
+
+          {/* Everything else needs sign-in */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <Outlet />
+              </ProtectedRoute>
+            }
+          >
+            {/* Market-agnostic account pages — static segments take priority over :market */}
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="billing" element={<BillingPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+
+            <Route path=":market">
+              <Route path="signals" element={<SignalsPage />} />
+              <Route path="positions" element={<PositionsPage key="open" view="open" />} />
+              <Route path="closed-positions" element={<PositionsPage key="closed" view="closed" />} />
+              <Route path="positions/:positionId" element={<PositionDetailPage />} />
+              <Route path="watchlist" element={<WatchlistPage />} />
+              <Route path="portfolio" element={<PortfolioPage />} />
+              <Route path="analysis" element={<AssetAnalysisPage />} />
+              <Route path="analysis/:symbol" element={<AssetAnalysisPage />} />
+              <Route path="ai-insights" element={<AIInsightsPage />} />
+              <Route
+                path="fundamental"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <FundamentalPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="fundamental/:ticker"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <FundamentalTickerPage />
+                  </Suspense>
+                }
+              />
+            </Route>
           </Route>
 
           {/* Fallback inside /app → redirect to default market */}

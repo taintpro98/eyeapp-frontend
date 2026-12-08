@@ -35,10 +35,12 @@
     "viewAnalysis": "View {{symbol}} analysis"
   },
   "nav": {
+    "survey": "Survey",
     "dashboard": "Dashboard",
     "market": "Market",
     "signals": "Signals",
-    "positions": "Positions",
+    "positions": "Open Positions",
+    "closed-positions": "Closed Positions",
     "orders": "Orders",
     "watchlist": "Watchlist",
     "portfolio": "Portfolio",
@@ -103,6 +105,8 @@
     "currentMarket": "Current Market",
     "recentSignals": "Recent Signals",
     "recentSignalsSubtitle": "Latest trading signals for your market",
+    "guestSignals": "Sign in to see signals",
+    "guestSignalsHint": "Trading signals are available to accounts on a plan that includes them.",
     "viewAllSignals": "View all signals",
     "kpiTitles": {
       "hoseTurnover": "HOSE turnover",
@@ -122,9 +126,12 @@
     "upgrade": "Upgrade",
     "features": {
       "analysis": "Analysis",
+      "dashboard": "Dashboard",
+      "market": "Market",
       "live_prices": "Live prices",
       "portfolio": "Portfolio",
-      "positions": "Positions",
+      "positions_open": "Open positions",
+      "positions_closed": "Closed positions",
       "signals": "Signals",
       "watchlist": "Watchlist",
       "ai_insights": "AI insights"
@@ -461,6 +468,7 @@
       "passwordShort": "Password must be at least 8 characters"
     },
     "registrationSuccess": "Registration successful. Please check your email to verify your account.",
+    "registrationSuccessNoVerify": "Registration successful. You can sign in now.",
     "continueGoogle": "Continue with Google"
   },
   "orders": {
@@ -489,12 +497,21 @@
     }
   },
   "positions": {
+    "open": {
+      "title": "Open Positions",
+      "subtitle": "Open positions managed by Eyebroker",
+      "listSubtitle": "Open positions for the selected market",
+      "empty": "No open positions."
+    },
+    "closed": {
+      "title": "Closed Positions",
+      "subtitle": "Closed positions and their realized P&L",
+      "listSubtitle": "Closed positions for the selected market",
+      "empty": "No closed positions yet."
+    },
     "title": "Positions",
-    "subtitle": "Positions discovered and managed by Eyebroker",
     "filterPlaceholder": "Filter by symbol...",
     "listTitle": "Position List",
-    "listSubtitle": "All positions for the selected market",
-    "noPositions": "No positions found.",
     "accessDenied": "Upgrade required to view positions",
     "accessDeniedHint": "Your current plan does not include positions. Upgrade to access.",
     "total": "positions",
@@ -504,9 +521,7 @@
       "opening": "Opening",
       "opened": "Opened",
       "closing": "Closing",
-      "cancelling": "Stop Loss",
-      "closed": "Closed",
-      "activeOnly": "Active only"
+      "cancelling": "Stop Loss"
     },
     "columns": {
       "symbol": "Symbol",
@@ -525,6 +540,9 @@
     "detail": {
       "back": "Back",
       "notFound": "Position not found.",
+      "accessDenied": "Your plan cannot view this position",
+      "accessDeniedHint": "Open and closed positions each need their own permission in your plan. Upgrade to view.",
+      "loadFailed": "Could not load the position. Please try again.",
       "summary": "Summary",
       "orders": "Order History",
       "ordersSubtitle": "All orders in chronological order",
@@ -1093,5 +1111,13 @@
       "label": "Common indicators",
       "hint": "Textbook technical-indicator rules anyone can apply — not ALumiEye's algorithm"
     }
+  },
+  "maintenance": {
+    "title": "Under maintenance",
+    "description": "We'll be back soon.",
+    "retry": "Try again",
+    "code": "Error code: {{code}}",
+    "contactPrompt": "Need help?",
+    "contact": "Contact us"
   }
 }

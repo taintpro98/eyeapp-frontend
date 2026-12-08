@@ -65,7 +65,7 @@ export function SignalPulseCard({ marketId, isCrypto }: { marketId: number; isCr
   const { data: standard } = useQuery({
     queryKey: ["ta", "alerts-summary", 1],
     queryFn: () => fetchAlertsSummary(1),
-    enabled: !isCrypto,
+    enabled: !isCrypto && !!accessToken,
     retry: false,
     refetchInterval: 5 * 60_000,
   });

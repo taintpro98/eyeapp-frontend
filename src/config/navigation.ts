@@ -7,10 +7,11 @@ import type { SidebarItem } from "@/types";
 export const SIDEBAR_NAV_KEYS = [
   "dashboard",
   "market",
+  "watchlist",
   "fundamental",
   "signals",
+  "closed-positions",
   "positions",
-  "watchlist",
   "portfolio",
   "analysis",
   "ai-insights",

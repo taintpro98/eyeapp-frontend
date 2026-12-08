@@ -15,6 +15,8 @@ export type Market = {
   name: string;
   active: boolean;
   plans: MarketPlan[];
+  /** Features open to everyone, signed in or not (the market's "public" plan). */
+  public_features: string[];
 };
 
 export type UserMarketFeature = {

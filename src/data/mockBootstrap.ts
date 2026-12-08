@@ -51,6 +51,15 @@ export const mockBootstrap: BootstrapResponse = {
         badge: null,
       },
       {
+        key: "closed-positions",
+        label: "Closed Positions",
+        path: "/app/closed-positions",
+        icon: "CheckCircle",
+        visible: true,
+        accessible: true,
+        badge: null,
+      },
+      {
         key: "watchlist",
         label: "Watchlist",
         path: "/app/watchlist",

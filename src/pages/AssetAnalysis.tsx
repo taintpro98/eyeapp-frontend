@@ -22,7 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChartWorkspace, TechnicalSignalsPanel } from "@/components/technical/TechnicalPanel";
 import { VN_STOCK_MARKET_ID } from "@/api/fa";
 import { fetchSignals } from "@/api/signals";
-import { fetchPositions } from "@/api/positions";
+import { fetchOpenPositions } from "@/api/positions";
 import { fetchAnalysis } from "@/api/analysis";
 import { cn } from "@/lib/utils";
 import type { Signal } from "@/api/signals";
@@ -192,7 +192,7 @@ export function AssetAnalysisPage() {
       setPositionsLoading(true);
       setPositionsDenied(false);
       try {
-        const res = await fetchPositions({ market_id: marketId, limit: 10, symbol: sym, is_active: true }, accessToken);
+        const res = await fetchOpenPositions({ market_id: marketId, limit: 10, symbol: sym }, accessToken);
         setPositions(res.items);
       } catch (err) {
         const code = (err as { code?: string })?.code;

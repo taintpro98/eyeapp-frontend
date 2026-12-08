@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 import { useMarketId } from "@/hooks/useMarketId";
 import { SymbolLink } from "@/components/SymbolLink";
+import { AccessDeniedState } from "@/components/AccessDeniedState";
 import { SectionCard } from "@/components/SectionCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,8 @@ export function PositionDetailPage() {
 
   const [detail, setDetail] = useState<PositionDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  /** Why the position could not be shown: missing (404), no permission (403), or any other failure. */
+  const [loadError, setLoadError] = useState<"not_found" | "forbidden" | "failed" | null>(null);
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [livePnl, setLivePnl] = useState<number | null>(null);
   const [livePositionReturn, setLivePositionReturn] = useState<number | null>(null);
@@ -48,15 +50,27 @@ export function PositionDetailPage() {
   useEffect(() => {
     if (!accessToken || !positionId) return;
     const id = parseInt(positionId, 10);
-    if (isNaN(id)) { setNotFound(true); setLoading(false); return; }
+    if (isNaN(id)) { setLoadError("not_found"); setLoading(false); return; }
     setLoading(true);
+    setLoadError(null);
     fetchPositionDetail(resolvedMarketId, id, accessToken)
       .then((d) => setDetail(d))
-      .catch((err) => { handleApiError(err); setNotFound(true); })
+      .catch((err: { status?: number; code?: string }) => {
+        if (err.code === "feature_required" || err.code === "subscription_required") {
+          // The access-denied state has its own upgrade button, so no modal here.
+          setLoadError("forbidden");
+        } else if (err.status === 404) {
+          setLoadError("not_found");
+        } else {
+          handleApiError(err);
+          setLoadError("failed");
+        }
+      })
       .finally(() => setLoading(false));
   }, [accessToken, positionId, resolvedMarketId, handleApiError]);
 
-  const handleRefreshLive = useCallback(async () => {
+  /** silent: an automatic load, so a plan without live_prices does not pop the upgrade modal. */
+  const loadLive = useCallback(async (silent: boolean) => {
     if (!accessToken || !positionId || liveLoading) return;
     const id = parseInt(positionId, 10);
     if (isNaN(id)) return;
@@ -67,19 +81,20 @@ export function PositionDetailPage() {
       setLivePnl(live.current_pnl);
       setLivePositionReturn(live.position_return);
     } catch (err) {
-      handleApiError(err);
+      if (!silent) handleApiError(err);
     } finally {
       setLiveLoading(false);
     }
   }, [accessToken, positionId, resolvedMarketId, liveLoading, handleApiError]);
+  const handleRefreshLive = useCallback(() => loadLive(false), [loadLive]);
 
   // For closed positions, auto-load the current market price once (no manual refresh needed).
   useEffect(() => {
     if (detail && !detail.active && autoFetchedRef.current !== detail.id) {
       autoFetchedRef.current = detail.id;
-      handleRefreshLive();
+      loadLive(true);
     }
-  }, [detail, handleRefreshLive]);
+  }, [detail, loadLive]);
 
   if (loading) {
     return (
@@ -89,11 +104,22 @@ export function PositionDetailPage() {
     );
   }
 
-  if (notFound || !detail) {
+  if (loadError === "forbidden") {
     return (
       <div className="space-y-3">
         <BackLink onBack={() => navigate(-1)} label={t("positions.detail.back")} />
-        <p className="text-sm text-text-secondary">{t("positions.detail.notFound")}</p>
+        <AccessDeniedState titleKey="positions.detail.accessDenied" hintKey="positions.detail.accessDeniedHint" />
+      </div>
+    );
+  }
+
+  if (loadError || !detail) {
+    return (
+      <div className="space-y-3">
+        <BackLink onBack={() => navigate(-1)} label={t("positions.detail.back")} />
+        <p className="text-sm text-text-secondary">
+          {t(loadError === "failed" ? "positions.detail.loadFailed" : "positions.detail.notFound")}
+        </p>
       </div>
     );
   }

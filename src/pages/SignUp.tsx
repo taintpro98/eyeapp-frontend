@@ -34,14 +34,18 @@ export function SignUpPage() {
       return;
     }
 
-    const success = await signUp(
+    const res = await signUp(
       email,
       password,
       displayName || email.split("@")[0],
     );
-    if (success) {
+    if (res) {
       navigate("/sign-in", {
-        state: { messageKey: "auth.registrationSuccess" },
+        state: {
+          messageKey: res.verification_required
+            ? "auth.registrationSuccess"
+            : "auth.registrationSuccessNoVerify",
+        },
         replace: true,
       });
     }

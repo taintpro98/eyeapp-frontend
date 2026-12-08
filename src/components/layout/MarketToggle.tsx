@@ -1,6 +1,8 @@
 import { Lock } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
+import { useAuthStore } from "@/store/useAuthStore";
 import type { MarketToggleItem } from "@/types";
 
 type MarketToggleProps = {
@@ -15,6 +17,9 @@ export function MarketToggle({
   onSelect,
 }: MarketToggleProps) {
   const openUpgradeModal = useAppStore((s) => s.openUpgradeModal);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const sorted = [...items].sort((a, b) => {
     if (a.code === selectedMarket) return -1;
@@ -31,7 +36,10 @@ export function MarketToggle({
         const isLocked = !item.accessible;
 
         const handleClick = () => {
-          if (isLocked) {
+          if (isLocked && !isAuthenticated) {
+            // A guest unlocks other markets by signing in, not by upgrading.
+            navigate("/sign-in", { state: { from: location } });
+          } else if (isLocked) {
             openUpgradeModal({
               market: item.label,
               marketCode: item.code,

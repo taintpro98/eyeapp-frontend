@@ -28,9 +28,11 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const selectedMarket = useMarket();
   const marketId = useMarketId();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: userMarkets = [] } = useQuery({
     queryKey: ["me/markets"],
     queryFn: fetchUserMarkets,
+    enabled: isAuthenticated,
   });
 
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -67,21 +69,34 @@ export function DashboardPage() {
       <MarketKpiRow marketId={marketId} />
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <MarketOverviewCard marketId={marketId} className="xl:col-span-2" />
-        <PlanSummaryCard
-          market={userMarkets.find((m) => m.code === selectedMarket)}
-          className={marketOverview ? undefined : "xl:col-span-3"}
+        <MarketOverviewCard
+          marketId={marketId}
+          className={isAuthenticated ? "xl:col-span-2" : "xl:col-span-3"}
         />
+        {isAuthenticated && (
+          <PlanSummaryCard
+            market={userMarkets.find((m) => m.code === selectedMarket)}
+            className={marketOverview ? undefined : "xl:col-span-3"}
+          />
+        )}
       </div>
 
-      {marketId === VN_STOCK_MARKET_ID && <FaDashboardWidget />}
+      {isAuthenticated && marketId === VN_STOCK_MARKET_ID && <FaDashboardWidget />}
 
       <SectionCard
         title={t("dashboard.recentSignals")}
         subtitle={t("dashboard.recentSignalsSubtitle")}
         headerAction={<SignalSourceTag source="proprietary" />}
       >
-        {signalsLoading ? (
+        {!isAuthenticated ? (
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sm font-medium text-text-primary">{t("dashboard.guestSignals")}</p>
+            <p className="max-w-xs text-xs text-text-secondary">{t("dashboard.guestSignalsHint")}</p>
+            <Button size="sm" onClick={() => navigate("/sign-in")}>
+              {t("auth.signIn")}
+            </Button>
+          </div>
+        ) : signalsLoading ? (
           <p className="py-6 text-center text-sm text-text-secondary">
             {t("common.loading")}
           </p>
@@ -134,14 +149,16 @@ export function DashboardPage() {
             ))}
           </div>
         )}
-        <Button
-          variant="ghost"
-          className="mt-4 w-full"
-          onClick={() => navigate(`/app/${selectedMarket}/signals`)}
-        >
-          {t("dashboard.viewAllSignals")}{" "}
-          <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
+        {isAuthenticated && (
+          <Button
+            variant="ghost"
+            className="mt-4 w-full"
+            onClick={() => navigate(`/app/${selectedMarket}/signals`)}
+          >
+            {t("dashboard.viewAllSignals")}{" "}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        )}
       </SectionCard>
     </div>
   );
